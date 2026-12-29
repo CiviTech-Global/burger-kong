@@ -1,0 +1,1 @@
+export const Tabs = () => <nav className="tabs" aria-label="On this page">{[['allergens', 'Allergens'], ['privacy', 'Privacy'], ['photos', 'Photo credits']].map(([id, n]) => <a key={id} href={`#${id}`}>{n}</a>)}</nav>;
