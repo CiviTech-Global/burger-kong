@@ -1,6 +1,6 @@
 // The only place prices are worked out. The browser uses it to show the cart; the server uses it to charge.
 import type { Allergen, Kingdom, Mode } from './options.ts';
-import type { AppliedOffer, Cents, LineInput, Menu, PricedLine, Problem, Product, Promo, PublicPromo, Quote, Reward, Settings, Zone } from './types.ts';
+import type { AppliedOffer, Cents, LineInput, Menu, Option, PricedLine, Problem, Product, Promo, PublicPromo, Quote, Reward, Settings, Zone } from './types.ts';
 import { units } from './money.ts';
 import { localParts } from './hours.ts';
 
@@ -104,9 +104,11 @@ export function firstSlots(p: Product, menu: Menu, today: string): Record<string
 /** Every allergen in the item as it is currently built. */
 export function allergensOf(l: Pick<LineInput, 'product' | 'options' | 'slots'>, menu: Menu): Allergen[] {
   const p = menu.products.find((x) => x.id === l.product); if (!p) return [];
-  const all = new Set(p.allergens);
-  for (const id of p.groups) for (const o of menu.groups.find((g) => g.id === id)?.options ?? []) if (l.options.includes(o.id)) o.allergens.forEach((a) => all.add(a));
-  for (const id of Object.values(l.slots)) menu.products.find((x) => x.id === id)?.allergens.forEach((a) => all.add(a));
+  const all = new Set<Allergen>();
+  const add = (x: Product, has: (o: Option) => boolean) => { x.allergens.forEach((a) => all.add(a)); for (const id of x.groups) for (const o of menu.groups.find((g) => g.id === id)?.options ?? []) if (has(o)) o.allergens.forEach((a) => all.add(a)); };
+  add(p, (o) => l.options.includes(o.id));
+  // A dish inside a combo comes the standard way, so its standard bun and extras count too.
+  for (const id of Object.values(l.slots)) { const x = menu.products.find((y) => y.id === id); if (x) { const usual = presets(x, menu); add(x, (o) => o.preset || usual.includes(o.id)); } }
   return [...all];
 }
 /** Delivery areas can be limited to postcodes that start a certain way. */

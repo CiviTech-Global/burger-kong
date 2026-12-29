@@ -64,3 +64,9 @@ describe('the sample menu', () => {
 it('settings start closed and valid', () => { expect(settingsInput.safeParse(DEFAULT_SETTINGS).error).toBeUndefined(); expect(settingsInput.safeParse(SAMPLE_SETTINGS).error).toBeUndefined(); expect(DEFAULT_SETTINGS.ordering.on).toBe(false); });
 it('matches postcodes loosely', () => { const z = { ...ZONES[0]!, postcodes: ['SW1', '902'] }; expect(inZone(z, 'sw1a 1aa')).toBe(true); expect(inZone(z, '90210')).toBe(true); expect(inZone(z, 'E1 6AN')).toBe(false); });
 it('moves orders one step at a time', () => { expect(nextStatus('ready', 'pickup')).toBe('completed'); expect(nextStatus('ready', 'delivery')).toBe('on_the_way'); expect(nextStatus('completed', 'pickup')).toBeNull(); });
+
+describe('allergens', () => {
+  it('counts the bun a burger comes in when it is part of a combo', () => { const a = allergensOf(combo, MENU); for (const x of allergensOf({ product: 'the-king', options: presets(PRODUCTS.find((p) => p.id === 'the-king')!, MENU), slots: {} }, MENU)) expect(a).toContain(x); expect(a).toContain('gluten'); });
+  it('lists gluten for every sample dish that names a bun, crumb, breading or batter', () => { for (const p of PRODUCTS) if (/bun|brioche|crumb|bread|batter/i.test(p.ingredients.join(' '))) expect(allergensOf({ product: p.id, options: presets(p, MENU), slots: {} }, MENU), p.id).toContain('gluten'); });
+  it('lists sesame for every sample dish that names it', () => { for (const p of PRODUCTS) if (/sesame/i.test(p.ingredients.join(' '))) expect(allergensOf({ product: p.id, options: presets(p, MENU), slots: {} }, MENU), p.id).toContain('sesame'); });
+});
